@@ -6,9 +6,14 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.example.quizmaster.api.ApiClient
+import com.example.quizmaster.api.TokenManager
+import com.example.quizmaster.api.UpdateProfileRequest
+import kotlinx.coroutines.launch
 
 @Composable
 fun ProfileScreen(
@@ -18,18 +23,48 @@ fun ProfileScreen(
     onThemeChange: (Boolean) -> Unit,
     onLogout: () -> Unit,
     onSaveProfile: (String, String) -> Unit,
-    onAddressClick:() -> Unit
+    onAddressClick: () -> Unit
 ) {
-    var name by remember(userName) {
-        mutableStateOf(userName)
-    }
+    var name by remember(userName) { mutableStateOf(userName) }
+    var email by remember(userEmail) { mutableStateOf(userEmail) }
+    var isEditing by remember { mutableStateOf(false) }
+    var message by remember { mutableStateOf("") }
+    var isLoading by remember { mutableStateOf(false) }
 
-    var email by remember(userEmail) {
-        mutableStateOf(userEmail)
-    }
+    val context = LocalContext.current
+    val tokenManager = remember { TokenManager(context) }
+    val scope = rememberCoroutineScope()
 
-    var isEditing by remember {
-        mutableStateOf(false)
+    // Get profile data from backend when screen opens
+    LaunchedEffect(Unit) {
+        val token = tokenManager.getToken()
+
+        if (token != null) {
+            try {
+                val response = ApiClient.apiService.getProfile("Bearer $token")
+
+                if (response.isSuccessful) {
+                    val user = response.body()
+                        ?.asJsonObject
+                        ?.getAsJsonObject("user")
+
+                    val serverName = user?.get("name")?.asString
+                    val serverEmail = user?.get("email")?.asString
+
+                    if (serverName != null && serverEmail != null) {
+                        name = serverName
+                        email = serverEmail
+                        onSaveProfile(serverName, serverEmail)
+                    }
+                } else {
+                    message = "Could not load profile"
+                }
+            } catch (e: Exception) {
+                message = "Connection error while loading profile"
+            }
+        } else {
+            message = "Please login again"
+        }
     }
 
     Column(
@@ -50,14 +85,10 @@ fun ProfileScreen(
 
         Spacer(modifier = Modifier.height(25.dp))
 
-        Text(
-            text = "👤",
-            fontSize = 75.sp
-        )
+        Text(text = "👤", fontSize = 75.sp)
 
         Spacer(modifier = Modifier.height(20.dp))
 
-        // Light and Dark Mode
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.SpaceBetween,
@@ -83,7 +114,8 @@ fun ProfileScreen(
                 value = name,
                 onValueChange = { name = it },
                 label = { Text("Full Name") },
-                modifier = Modifier.fillMaxWidth()
+                modifier = Modifier.fillMaxWidth(),
+                enabled = !isLoading
             )
 
             Spacer(modifier = Modifier.height(12.dp))
@@ -92,7 +124,8 @@ fun ProfileScreen(
                 value = email,
                 onValueChange = { email = it },
                 label = { Text("Email") },
-                modifier = Modifier.fillMaxWidth()
+                modifier = Modifier.fillMaxWidth(),
+                enabled = !isLoading
             )
 
             Spacer(modifier = Modifier.height(20.dp))
@@ -100,25 +133,64 @@ fun ProfileScreen(
             Button(
                 onClick = {
                     if (name.isNotBlank() && email.contains("@")) {
-                        onSaveProfile(name, email)
-                        isEditing = false
+                        scope.launch {
+                            isLoading = true
+                            message = ""
+
+                            val token = tokenManager.getToken()
+
+                            if (token == null) {
+                                message = "Please login again"
+                                isLoading = false
+                                return@launch
+                            }
+
+                            try {
+                                val response = ApiClient.apiService.updateProfile(
+                                    token = "Bearer $token",
+                                    request = UpdateProfileRequest(
+                                        name = name.trim(),
+                                        email = email.trim()
+                                    )
+                                )
+
+                                if (response.isSuccessful) {
+                                    onSaveProfile(name.trim(), email.trim())
+                                    isEditing = false
+                                    message = "Profile updated successfully!"
+                                } else {
+                                    message = "Update failed. Email may already be used."
+                                }
+                            } catch (e: Exception) {
+                                message = "Connection error. Please try again."
+                            } finally {
+                                isLoading = false
+                            }
+                        }
+                    } else {
+                        message = "Please enter a valid name and email"
                     }
                 },
                 modifier = Modifier.fillMaxWidth(),
-                colors = ButtonDefaults.buttonColors(
-                    containerColor = MaterialTheme.colorScheme.primary,
-                    contentColor = MaterialTheme.colorScheme.onPrimary
-                )
+                enabled = !isLoading
             ) {
-                Text("Save Changes")
+                if (isLoading) {
+                    CircularProgressIndicator(
+                        modifier = Modifier.size(22.dp)
+                    )
+                } else {
+                    Text("Save Changes")
+                }
             }
 
             TextButton(
                 onClick = {
                     name = userName
                     email = userEmail
+                    message = ""
                     isEditing = false
-                }
+                },
+                enabled = !isLoading
             ) {
                 Text("Cancel")
             }
@@ -143,12 +215,11 @@ fun ProfileScreen(
             Spacer(modifier = Modifier.height(25.dp))
 
             Button(
-                onClick = { isEditing = true },
-                modifier = Modifier.fillMaxWidth(),
-                colors = ButtonDefaults.buttonColors(
-                    containerColor = MaterialTheme.colorScheme.primary,
-                    contentColor = MaterialTheme.colorScheme.onPrimary
-                )
+                onClick = {
+                    message = ""
+                    isEditing = true
+                },
+                modifier = Modifier.fillMaxWidth()
             ) {
                 Text("Edit Profile")
             }
@@ -161,6 +232,7 @@ fun ProfileScreen(
             ) {
                 Text("My saved Addresses")
             }
+
             Spacer(modifier = Modifier.height(12.dp))
 
             Button(
@@ -174,5 +246,15 @@ fun ProfileScreen(
                 Text("Logout")
             }
         }
+
+        Spacer(modifier = Modifier.height(12.dp))
+
+        Text(
+            text = message,
+            color = if (message == "Profile updated successfully!")
+                MaterialTheme.colorScheme.primary
+            else
+                MaterialTheme.colorScheme.error
+        )
     }
 }

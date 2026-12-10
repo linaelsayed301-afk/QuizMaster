@@ -6,20 +6,30 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.example.quizmaster.api.ApiClient
+import com.example.quizmaster.api.LoginRequest
+import com.example.quizmaster.api.TokenManager
+import com.example.quizmaster.api.UserData
 import com.example.quizmaster.ui.theme.*
+import kotlinx.coroutines.launch
 
 @Composable
 fun LoginScreen(
     onRegisterClick: () -> Unit,
-    onLoginSuccess: () -> Unit
+    onLoginSuccess: (UserData) -> Unit
 ) {
     var email by remember { mutableStateOf("") }
     var password by remember { mutableStateOf("") }
     var message by remember { mutableStateOf("") }
+    var isLoading by remember { mutableStateOf(false) }
+
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
 
     Column(
         modifier = Modifier
@@ -49,7 +59,8 @@ fun LoginScreen(
             value = email,
             onValueChange = { email = it },
             label = { Text("Email") },
-            modifier = Modifier.fillMaxWidth()
+            modifier = Modifier.fillMaxWidth(),
+            enabled = !isLoading
         )
 
         Spacer(modifier = Modifier.height(15.dp))
@@ -59,7 +70,8 @@ fun LoginScreen(
             onValueChange = { password = it },
             label = { Text("Password") },
             visualTransformation = PasswordVisualTransformation(),
-            modifier = Modifier.fillMaxWidth()
+            modifier = Modifier.fillMaxWidth(),
+            enabled = !isLoading
         )
 
         Spacer(modifier = Modifier.height(12.dp))
@@ -74,36 +86,69 @@ fun LoginScreen(
         Button(
             onClick = {
                 message = when {
-                    email.isBlank() ->
-                        "Please enter your email"
-
-                    !email.contains("@") ->
-                        "Please enter a valid email"
-
-                    password.isBlank() ->
-                        "Please enter your password"
-
+                    email.isBlank() -> "Please enter your email"
+                    !email.contains("@") -> "Please enter a valid email"
+                    password.isBlank() -> "Please enter your password"
                     else -> ""
                 }
 
                 if (message.isEmpty()) {
-                    onLoginSuccess()
+                    scope.launch {
+                        isLoading = true
+
+                        try {
+                            val response = ApiClient.apiService.login(
+                                LoginRequest(
+                                    email = email.trim(),
+                                    password = password
+                                )
+                            )
+
+                            if (response.isSuccessful) {
+                                val result = response.body()
+
+                                if (result?.token != null && result.user != null) {
+                                    TokenManager(context).saveToken(result.token)
+                                    onLoginSuccess(result.user)
+                                } else {
+                                    message = "Invalid server response"
+                                }
+                            } else {
+                                message = "Login failed. Check your email and password."
+                            }
+                        } catch (e: Exception) {
+                            message = "Connection error. Please try again."
+                        } finally {
+                            isLoading = false
+                        }
+                    }
                 }
             },
             modifier = Modifier
                 .fillMaxWidth()
                 .height(55.dp),
+            enabled = !isLoading,
             colors = ButtonDefaults.buttonColors(
                 containerColor = BabyBlue,
                 contentColor = DarkNavy
             )
         ) {
-            Text("Login")
+            if (isLoading) {
+                CircularProgressIndicator(
+                    modifier = Modifier.size(24.dp),
+                    color = DarkNavy
+                )
+            } else {
+                Text("Login")
+            }
         }
 
         Spacer(modifier = Modifier.height(20.dp))
 
-        TextButton(onClick = onRegisterClick) {
+        TextButton(
+            onClick = onRegisterClick,
+            enabled = !isLoading
+        ) {
             Text("Don't have an account? Register")
         }
     }

@@ -12,7 +12,10 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.example.quizmaster.api.ApiClient
+import com.example.quizmaster.api.RegisterRequest
 import com.example.quizmaster.ui.theme.*
+import kotlinx.coroutines.launch
 
 @Composable
 fun RegisterScreen(
@@ -24,6 +27,9 @@ fun RegisterScreen(
     var password by remember { mutableStateOf("") }
     var confirmPassword by remember { mutableStateOf("") }
     var message by remember { mutableStateOf("") }
+    var isLoading by remember { mutableStateOf(false) }
+
+    val scope = rememberCoroutineScope()
 
     Column(
         modifier = Modifier
@@ -47,7 +53,8 @@ fun RegisterScreen(
             value = name,
             onValueChange = { name = it },
             label = { Text("Full Name") },
-            modifier = Modifier.fillMaxWidth()
+            modifier = Modifier.fillMaxWidth(),
+            enabled = !isLoading
         )
 
         Spacer(modifier = Modifier.height(12.dp))
@@ -56,7 +63,8 @@ fun RegisterScreen(
             value = email,
             onValueChange = { email = it },
             label = { Text("Email") },
-            modifier = Modifier.fillMaxWidth()
+            modifier = Modifier.fillMaxWidth(),
+            enabled = !isLoading
         )
 
         Spacer(modifier = Modifier.height(12.dp))
@@ -66,7 +74,8 @@ fun RegisterScreen(
             onValueChange = { password = it },
             label = { Text("Password") },
             visualTransformation = PasswordVisualTransformation(),
-            modifier = Modifier.fillMaxWidth()
+            modifier = Modifier.fillMaxWidth(),
+            enabled = !isLoading
         )
 
         Spacer(modifier = Modifier.height(12.dp))
@@ -76,14 +85,15 @@ fun RegisterScreen(
             onValueChange = { confirmPassword = it },
             label = { Text("Confirm Password") },
             visualTransformation = PasswordVisualTransformation(),
-            modifier = Modifier.fillMaxWidth()
+            modifier = Modifier.fillMaxWidth(),
+            enabled = !isLoading
         )
 
         Spacer(modifier = Modifier.height(12.dp))
 
         Text(
             text = message,
-            color = if (message == "All fields are valid!")
+            color = if (message == "Account created successfully!")
                 DeepBlue
             else
                 MaterialTheme.colorScheme.error
@@ -94,40 +104,68 @@ fun RegisterScreen(
         Button(
             onClick = {
                 message = when {
-                    name.isBlank() ->
-                        "Please enter your name"
-
+                    name.isBlank() -> "Please enter your name"
                     email.isBlank() || !email.contains("@") ->
                         "Please enter a valid email"
-
                     password.length < 8 ->
                         "Password must be at least 8 characters"
-
                     password != confirmPassword ->
                         "Passwords do not match"
-
-                    else ->
-                        "All fields are valid!"
+                    else -> ""
                 }
 
-                if (message == "All fields are valid!") {
-                    onRegisterSuccess(name, email)
+                if (message.isEmpty()) {
+                    scope.launch {
+                        isLoading = true
+
+                        try {
+                            val response = ApiClient.apiService.register(
+                                RegisterRequest(
+                                    name = name.trim(),
+                                    email = email.trim(),
+                                    password = password
+                                )
+                            )
+
+                            if (response.isSuccessful) {
+                                message = "Account created successfully!"
+                                onRegisterSuccess(name.trim(), email.trim())
+                            } else {
+                                message = "Registration failed. Email may already be registered."
+                            }
+                        } catch (e: Exception) {
+                            message = "Connection error. Please try again."
+                        } finally {
+                            isLoading = false
+                        }
+                    }
                 }
             },
             modifier = Modifier
                 .fillMaxWidth()
                 .height(55.dp),
+            enabled = !isLoading,
             colors = ButtonDefaults.buttonColors(
                 containerColor = BabyBlue,
                 contentColor = DarkNavy
             )
         ) {
-            Text("Create Account")
+            if (isLoading) {
+                CircularProgressIndicator(
+                    modifier = Modifier.size(24.dp),
+                    color = DarkNavy
+                )
+            } else {
+                Text("Create Account")
+            }
         }
 
         Spacer(modifier = Modifier.height(12.dp))
 
-        TextButton(onClick = onBackToLogin) {
+        TextButton(
+            onClick = onBackToLogin,
+            enabled = !isLoading
+        ) {
             Text("Already have an account? Login")
         }
     }
