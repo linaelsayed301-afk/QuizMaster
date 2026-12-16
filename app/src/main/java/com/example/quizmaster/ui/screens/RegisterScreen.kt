@@ -12,9 +12,10 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.example.quizmaster.LocalAppLanguage
+import com.example.quizmaster.LocalChangeAppLanguage
 import com.example.quizmaster.api.ApiClient
 import com.example.quizmaster.api.RegisterRequest
-import com.example.quizmaster.ui.theme.*
 import kotlinx.coroutines.launch
 
 @Composable
@@ -26,25 +27,72 @@ fun RegisterScreen(
     var email by remember { mutableStateOf("") }
     var password by remember { mutableStateOf("") }
     var confirmPassword by remember { mutableStateOf("") }
+
+    var gender by remember { mutableStateOf("Female") }
+    var role by remember { mutableStateOf("Student") }
+
     var message by remember { mutableStateOf("") }
+    var isSuccess by remember { mutableStateOf(false) }
     var isLoading by remember { mutableStateOf(false) }
 
     val scope = rememberCoroutineScope()
 
+    val language = LocalAppLanguage.current
+    val changeLanguage = LocalChangeAppLanguage.current
+    val isArabic = language == "ar"
+
+    val colors = MaterialTheme.colorScheme
+
+    fun t(english: String, arabic: String): String {
+        return if (isArabic) arabic else english
+    }
+
+    val fieldColors = OutlinedTextFieldDefaults.colors(
+        focusedTextColor = colors.onSurface,
+        unfocusedTextColor = colors.onSurface,
+        focusedLabelColor = colors.primary,
+        unfocusedLabelColor = colors.onSurfaceVariant,
+        cursorColor = colors.primary,
+        focusedBorderColor = colors.primary,
+        unfocusedBorderColor = colors.outline,
+        focusedContainerColor = colors.surface,
+        unfocusedContainerColor = colors.surface
+    )
+
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .background(IceBlue)
+            .background(colors.background)
             .verticalScroll(rememberScrollState())
             .padding(24.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center
     ) {
+
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.End
+        ) {
+            TextButton(
+                onClick = {
+                    changeLanguage(if (isArabic) "en" else "ar")
+                }
+            ) {
+                Text(
+                    text = if (isArabic) "🌐 English" else "🌐 العربية",
+                    color = colors.primary,
+                    fontWeight = FontWeight.Bold
+                )
+            }
+        }
+
+        Spacer(modifier = Modifier.height(10.dp))
+
         Text(
-            text = "Create Account",
+            text = t("Create Account", "إنشاء حساب"),
             fontSize = 28.sp,
             fontWeight = FontWeight.Bold,
-            color = DarkNavy
+            color = colors.onBackground
         )
 
         Spacer(modifier = Modifier.height(25.dp))
@@ -52,9 +100,11 @@ fun RegisterScreen(
         OutlinedTextField(
             value = name,
             onValueChange = { name = it },
-            label = { Text("Full Name") },
+            label = { Text(t("Full Name", "الاسم بالكامل")) },
             modifier = Modifier.fillMaxWidth(),
-            enabled = !isLoading
+            enabled = !isLoading,
+            singleLine = true,
+            colors = fieldColors
         )
 
         Spacer(modifier = Modifier.height(12.dp))
@@ -62,20 +112,100 @@ fun RegisterScreen(
         OutlinedTextField(
             value = email,
             onValueChange = { email = it },
-            label = { Text("Email") },
+            label = { Text(t("Email", "البريد الإلكتروني")) },
             modifier = Modifier.fillMaxWidth(),
-            enabled = !isLoading
+            enabled = !isLoading,
+            singleLine = true,
+            colors = fieldColors
         )
+
+        Spacer(modifier = Modifier.height(18.dp))
+
+        Text(
+            text = t("Account Type", "نوع الحساب"),
+            modifier = Modifier.fillMaxWidth(),
+            color = colors.onBackground,
+            fontWeight = FontWeight.Medium
+        )
+
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            Row(
+                modifier = Modifier.weight(1f),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                RadioButton(
+                    selected = role == "Student",
+                    onClick = { role = "Student" },
+                    enabled = !isLoading
+                )
+                Text(t("Student", "طالب"), color = colors.onBackground)
+            }
+
+            Row(
+                modifier = Modifier.weight(1f),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                RadioButton(
+                    selected = role == "Instructor",
+                    onClick = { role = "Instructor" },
+                    enabled = !isLoading
+                )
+                Text(t("Instructor", "مُدرّس"), color = colors.onBackground)
+            }
+        }
+
+        Spacer(modifier = Modifier.height(12.dp))
+
+        Text(
+            text = t("Gender", "النوع"),
+            modifier = Modifier.fillMaxWidth(),
+            color = colors.onBackground,
+            fontWeight = FontWeight.Medium
+        )
+
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            Row(
+                modifier = Modifier.weight(1f),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                RadioButton(
+                    selected = gender == "Female",
+                    onClick = { gender = "Female" },
+                    enabled = !isLoading
+                )
+                Text(t("Female", "أنثى"), color = colors.onBackground)
+            }
+
+            Row(
+                modifier = Modifier.weight(1f),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                RadioButton(
+                    selected = gender == "Male",
+                    onClick = { gender = "Male" },
+                    enabled = !isLoading
+                )
+                Text(t("Male", "ذكر"), color = colors.onBackground)
+            }
+        }
 
         Spacer(modifier = Modifier.height(12.dp))
 
         OutlinedTextField(
             value = password,
             onValueChange = { password = it },
-            label = { Text("Password") },
+            label = { Text(t("Password", "كلمة المرور")) },
             visualTransformation = PasswordVisualTransformation(),
             modifier = Modifier.fillMaxWidth(),
-            enabled = !isLoading
+            enabled = !isLoading,
+            singleLine = true,
+            colors = fieldColors
         )
 
         Spacer(modifier = Modifier.height(12.dp))
@@ -83,34 +213,54 @@ fun RegisterScreen(
         OutlinedTextField(
             value = confirmPassword,
             onValueChange = { confirmPassword = it },
-            label = { Text("Confirm Password") },
+            label = { Text(t("Confirm Password", "تأكيد كلمة المرور")) },
             visualTransformation = PasswordVisualTransformation(),
             modifier = Modifier.fillMaxWidth(),
-            enabled = !isLoading
+            enabled = !isLoading,
+            singleLine = true,
+            colors = fieldColors
         )
 
         Spacer(modifier = Modifier.height(12.dp))
 
-        Text(
-            text = message,
-            color = if (message == "Account created successfully!")
-                DeepBlue
-            else
-                MaterialTheme.colorScheme.error
-        )
+        if (message.isNotEmpty()) {
+            Text(
+                text = message,
+                color = if (isSuccess) colors.primary else colors.error
+            )
+        }
 
         Spacer(modifier = Modifier.height(15.dp))
 
         Button(
             onClick = {
+                isSuccess = false
+
                 message = when {
-                    name.isBlank() -> "Please enter your name"
+                    name.isBlank() ->
+                        t(
+                            "Please enter your name",
+                            "من فضلك أدخلي اسمك"
+                        )
+
                     email.isBlank() || !email.contains("@") ->
-                        "Please enter a valid email"
+                        t(
+                            "Please enter a valid email",
+                            "من فضلك أدخلي بريدًا إلكترونيًا صحيحًا"
+                        )
+
                     password.length < 8 ->
-                        "Password must be at least 8 characters"
+                        t(
+                            "Password must be at least 8 characters",
+                            "يجب أن تتكون كلمة المرور من 8 أحرف على الأقل"
+                        )
+
                     password != confirmPassword ->
-                        "Passwords do not match"
+                        t(
+                            "Passwords do not match",
+                            "كلمتا المرور غير متطابقتين"
+                        )
+
                     else -> ""
                 }
 
@@ -123,18 +273,34 @@ fun RegisterScreen(
                                 RegisterRequest(
                                     name = name.trim(),
                                     email = email.trim(),
-                                    password = password
+                                    password = password,
+                                    gender = gender,
+                                    role = role
                                 )
                             )
 
                             if (response.isSuccessful) {
-                                message = "Account created successfully!"
-                                onRegisterSuccess(name.trim(), email.trim())
+                                isSuccess = true
+                                message = t(
+                                    "Account created successfully!",
+                                    "تم إنشاء الحساب بنجاح!"
+                                )
+                                onRegisterSuccess(
+                                    name.trim(),
+                                    email.trim()
+                                )
                             } else {
-                                message = "Registration failed. Email may already be registered."
+                                message = t(
+                                    "Registration failed. Email may already be registered.",
+                                    "فشل إنشاء الحساب. قد يكون البريد الإلكتروني مسجلًا بالفعل."
+                                )
                             }
+
                         } catch (e: Exception) {
-                            message = "Connection error. Please try again."
+                            message = t(
+                                "Connection error. Please try again.",
+                                "حدث خطأ في الاتصال. حاولي مرة أخرى."
+                            )
                         } finally {
                             isLoading = false
                         }
@@ -146,17 +312,17 @@ fun RegisterScreen(
                 .height(55.dp),
             enabled = !isLoading,
             colors = ButtonDefaults.buttonColors(
-                containerColor = BabyBlue,
-                contentColor = DarkNavy
+                containerColor = colors.primary,
+                contentColor = colors.onPrimary
             )
         ) {
             if (isLoading) {
                 CircularProgressIndicator(
                     modifier = Modifier.size(24.dp),
-                    color = DarkNavy
+                    color = colors.onPrimary
                 )
             } else {
-                Text("Create Account")
+                Text(t("Create Account", "إنشاء حساب"))
             }
         }
 
@@ -166,7 +332,13 @@ fun RegisterScreen(
             onClick = onBackToLogin,
             enabled = !isLoading
         ) {
-            Text("Already have an account? Login")
+            Text(
+                t(
+                    "Already have an account? Login",
+                    "لديك حساب بالفعل؟ تسجيل الدخول"
+                ),
+                color = colors.primary
+            )
         }
     }
 }

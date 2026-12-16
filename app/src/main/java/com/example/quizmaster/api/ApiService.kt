@@ -1,13 +1,16 @@
 package com.example.quizmaster.api
 
 import com.google.gson.JsonElement
+import okhttp3.MultipartBody
 import retrofit2.Response
 import retrofit2.http.Body
 import retrofit2.http.DELETE
 import retrofit2.http.GET
 import retrofit2.http.Header
+import retrofit2.http.Multipart
 import retrofit2.http.POST
 import retrofit2.http.PUT
+import retrofit2.http.Part
 import retrofit2.http.Path
 
 interface ApiService {
@@ -33,6 +36,14 @@ interface ApiService {
         @Body request: UpdateProfileRequest
     ): Response<JsonElement>
 
+    // Upload profile picture
+    @Multipart
+    @POST("users/me/profile-picture")
+    suspend fun uploadProfilePicture(
+        @Header("Authorization") token: String,
+        @Part image: MultipartBody.Part
+    ): Response<ProfilePictureResponse>
+
     @GET("addresses")
     suspend fun getAddresses(
         @Header("Authorization") token: String
@@ -55,5 +66,12 @@ interface ApiService {
     suspend fun deleteAddress(
         @Header("Authorization") token: String,
         @Path("id") id: Int
+    ): Response<JsonElement>
+
+    // Change password
+    @PUT("users/me/password")
+    suspend fun changePassword(
+        @Header("Authorization") token: String,
+        @Body request: ChangePasswordRequest
     ): Response<JsonElement>
 }

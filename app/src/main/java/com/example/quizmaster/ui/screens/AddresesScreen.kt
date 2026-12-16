@@ -1,5 +1,6 @@
 package com.example.quizmaster.ui.screens
 
+import android.content.Context
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -39,11 +40,23 @@ fun AddressesScreen(onBack: () -> Unit) {
     val tokenManager = remember { TokenManager(context) }
     val scope = rememberCoroutineScope()
 
+    // Read selected language
+    val preferences = remember {
+        context.getSharedPreferences("app_settings", Context.MODE_PRIVATE)
+    }
+
+    val language = preferences.getString("language", "en") ?: "en"
+    val isArabic = language == "ar"
+
+    fun t(english: String, arabic: String): String {
+        return if (isArabic) arabic else english
+    }
+
     suspend fun loadAddresses() {
         val token = tokenManager.getToken()
 
         if (token == null) {
-            message = "Please login again"
+            message = t("Please login again", "من فضلك سجّل الدخول مرة أخرى")
             return
         }
 
@@ -68,10 +81,16 @@ fun AddressesScreen(onBack: () -> Unit) {
 
                 message = ""
             } else {
-                message = "Could not load addresses"
+                message = t(
+                    "Could not load addresses",
+                    "تعذر تحميل العناوين"
+                )
             }
         } catch (e: Exception) {
-            message = "Connection error while loading addresses"
+            message = t(
+                "Connection error while loading addresses",
+                "حدث خطأ في الاتصال أثناء تحميل العناوين"
+            )
         } finally {
             isLoading = false
         }
@@ -89,11 +108,11 @@ fun AddressesScreen(onBack: () -> Unit) {
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             TextButton(onClick = onBack) {
-                Text("Back")
+                Text(t("Back", "رجوع"))
             }
 
             Text(
-                text = "Saved Addresses",
+                text = t("Saved Addresses", "العناوين المحفوظة"),
                 fontSize = 24.sp,
                 fontWeight = FontWeight.Bold,
                 color = MaterialTheme.colorScheme.onBackground
@@ -108,11 +127,12 @@ fun AddressesScreen(onBack: () -> Unit) {
                 addressTitle = ""
                 addressDetails = ""
                 showDialog = true
+                message = ""
             },
             modifier = Modifier.fillMaxWidth(),
             enabled = !isLoading
         ) {
-            Text("+ Add New Address")
+            Text(t("+ Add New Address", "+ إضافة عنوان جديد"))
         }
 
         Spacer(modifier = Modifier.height(12.dp))
@@ -132,7 +152,10 @@ fun AddressesScreen(onBack: () -> Unit) {
 
         if (!isLoading && addresses.isEmpty()) {
             Text(
-                text = "No saved addresses yet.",
+                text = t(
+                    "No saved addresses yet.",
+                    "لا توجد عناوين محفوظة حتى الآن."
+                ),
                 color = MaterialTheme.colorScheme.onBackground
             )
         } else {
@@ -165,7 +188,7 @@ fun AddressesScreen(onBack: () -> Unit) {
                             if (address.isDefault) {
                                 Spacer(modifier = Modifier.height(6.dp))
                                 Text(
-                                    text = "Default Address",
+                                    text = t("Default Address", "العنوان الافتراضي"),
                                     color = MaterialTheme.colorScheme.primary,
                                     fontWeight = FontWeight.Bold
                                 )
@@ -181,11 +204,12 @@ fun AddressesScreen(onBack: () -> Unit) {
                                         editingId = address.id
                                         addressTitle = address.title
                                         addressDetails = address.address
+                                        message = ""
                                         showDialog = true
                                     },
                                     enabled = !isLoading
                                 ) {
-                                    Text("Edit")
+                                    Text(t("Edit", "تعديل"))
                                 }
 
                                 TextButton(
@@ -202,24 +226,36 @@ fun AddressesScreen(onBack: () -> Unit) {
                                                         )
 
                                                     if (response.isSuccessful) {
-                                                        message = "Address deleted"
+                                                        message = t(
+                                                            "Address deleted",
+                                                            "تم حذف العنوان"
+                                                        )
                                                         loadAddresses()
                                                     } else {
-                                                        message = "Could not delete address"
+                                                        message = t(
+                                                            "Could not delete address",
+                                                            "تعذر حذف العنوان"
+                                                        )
                                                     }
                                                 } catch (e: Exception) {
-                                                    message = "Connection error"
+                                                    message = t(
+                                                        "Connection error",
+                                                        "حدث خطأ في الاتصال"
+                                                    )
                                                 } finally {
                                                     isLoading = false
                                                 }
                                             } else {
-                                                message = "Please login again"
+                                                message = t(
+                                                    "Please login again",
+                                                    "من فضلك سجّل الدخول مرة أخرى"
+                                                )
                                             }
                                         }
                                     },
                                     enabled = !isLoading
                                 ) {
-                                    Text("Delete")
+                                    Text(t("Delete", "حذف"))
                                 }
 
                                 TextButton(
@@ -241,24 +277,36 @@ fun AddressesScreen(onBack: () -> Unit) {
                                                         )
 
                                                     if (response.isSuccessful) {
-                                                        message = "Default address updated"
+                                                        message = t(
+                                                            "Default address updated",
+                                                            "تم تحديث العنوان الافتراضي"
+                                                        )
                                                         loadAddresses()
                                                     } else {
-                                                        message = "Could not update default address"
+                                                        message = t(
+                                                            "Could not update default address",
+                                                            "تعذر تحديث العنوان الافتراضي"
+                                                        )
                                                     }
                                                 } catch (e: Exception) {
-                                                    message = "Connection error"
+                                                    message = t(
+                                                        "Connection error",
+                                                        "حدث خطأ في الاتصال"
+                                                    )
                                                 } finally {
                                                     isLoading = false
                                                 }
                                             } else {
-                                                message = "Please login again"
+                                                message = t(
+                                                    "Please login again",
+                                                    "من فضلك سجّل الدخول مرة أخرى"
+                                                )
                                             }
                                         }
                                     },
                                     enabled = !isLoading && !address.isDefault
                                 ) {
-                                    Text("Set Default")
+                                    Text(t("Set Default", "تعيين كافتراضي"))
                                 }
                             }
                         }
@@ -272,14 +320,22 @@ fun AddressesScreen(onBack: () -> Unit) {
         AlertDialog(
             onDismissRequest = { showDialog = false },
             title = {
-                Text(if (editingId == -1) "Add Address" else "Edit Address")
+                Text(
+                    if (editingId == -1)
+                        t("Add Address", "إضافة عنوان")
+                    else
+                        t("Edit Address", "تعديل العنوان")
+                )
             },
             text = {
                 Column {
                     OutlinedTextField(
                         value = addressTitle,
                         onValueChange = { addressTitle = it },
-                        label = { Text("Address Title") }
+                        label = {
+                            Text(t("Address Title", "اسم العنوان"))
+                        },
+                        enabled = !isLoading
                     )
 
                     Spacer(modifier = Modifier.height(10.dp))
@@ -287,7 +343,10 @@ fun AddressesScreen(onBack: () -> Unit) {
                     OutlinedTextField(
                         value = addressDetails,
                         onValueChange = { addressDetails = it },
-                        label = { Text("Full Address") }
+                        label = {
+                            Text(t("Full Address", "العنوان بالتفصيل"))
+                        },
+                        enabled = !isLoading
                     )
                 }
             },
@@ -303,7 +362,10 @@ fun AddressesScreen(onBack: () -> Unit) {
                                 val token = tokenManager.getToken()
 
                                 if (token == null) {
-                                    message = "Please login again"
+                                    message = t(
+                                        "Please login again",
+                                        "من فضلك سجّل الدخول مرة أخرى"
+                                    )
                                     return@launch
                                 }
 
@@ -337,28 +399,43 @@ fun AddressesScreen(onBack: () -> Unit) {
 
                                     if (response.isSuccessful) {
                                         showDialog = false
-                                        message = "Address saved successfully"
+                                        message = t(
+                                            "Address saved successfully",
+                                            "تم حفظ العنوان بنجاح"
+                                        )
                                         loadAddresses()
                                     } else {
-                                        message = "Could not save address"
+                                        message = t(
+                                            "Could not save address",
+                                            "تعذر حفظ العنوان"
+                                        )
                                     }
                                 } catch (e: Exception) {
-                                    message = "Connection error"
+                                    message = t(
+                                        "Connection error",
+                                        "حدث خطأ في الاتصال"
+                                    )
                                 } finally {
                                     isLoading = false
                                 }
                             }
                         } else {
-                            message = "Please fill in both fields"
+                            message = t(
+                                "Please fill in both fields",
+                                "من فضلك املأ الحقلين"
+                            )
                         }
                     }
                 ) {
-                    Text("Save")
+                    Text(t("Save", "حفظ"))
                 }
             },
             dismissButton = {
-                TextButton(onClick = { showDialog = false }) {
-                    Text("Cancel")
+                TextButton(
+                    onClick = { showDialog = false },
+                    enabled = !isLoading
+                ) {
+                    Text(t("Cancel", "إلغاء"))
                 }
             }
         )

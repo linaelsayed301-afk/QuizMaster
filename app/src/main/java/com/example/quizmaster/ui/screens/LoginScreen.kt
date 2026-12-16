@@ -11,11 +11,12 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.example.quizmaster.LocalAppLanguage
+import com.example.quizmaster.LocalChangeAppLanguage
 import com.example.quizmaster.api.ApiClient
 import com.example.quizmaster.api.LoginRequest
 import com.example.quizmaster.api.TokenManager
 import com.example.quizmaster.api.UserData
-import com.example.quizmaster.ui.theme.*
 import kotlinx.coroutines.launch
 
 @Composable
@@ -31,26 +32,59 @@ fun LoginScreen(
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
 
+    val language = LocalAppLanguage.current
+    val changeLanguage = LocalChangeAppLanguage.current
+    val isArabic = language == "ar"
+
+    val colors = MaterialTheme.colorScheme
+
+    fun t(english: String, arabic: String): String {
+        return if (isArabic) arabic else english
+    }
+
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .background(IceBlue)
+            .background(colors.background)
             .padding(24.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center
     ) {
+
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.End
+        ) {
+            TextButton(
+                onClick = {
+                    changeLanguage(if (isArabic) "en" else "ar")
+                }
+            ) {
+                Text(
+                    text = if (isArabic) "🌐 English" else "🌐 العربية",
+                    color = colors.primary,
+                    fontWeight = FontWeight.Bold
+                )
+            }
+        }
+
+        Spacer(modifier = Modifier.height(12.dp))
+
         Text(
-            text = "Welcome Back!",
+            text = t("Welcome Back!", "مرحبًا بعودتك!"),
             fontSize = 30.sp,
             fontWeight = FontWeight.Bold,
-            color = DarkNavy
+            color = colors.onBackground
         )
 
         Spacer(modifier = Modifier.height(10.dp))
 
         Text(
-            text = "Login to your QuizMaster account",
-            color = DeepBlue
+            text = t(
+                "Login to your QuizMaster account",
+                "سجّلي الدخول إلى حسابك في QuizMaster"
+            ),
+            color = colors.onBackground
         )
 
         Spacer(modifier = Modifier.height(30.dp))
@@ -58,9 +92,21 @@ fun LoginScreen(
         OutlinedTextField(
             value = email,
             onValueChange = { email = it },
-            label = { Text("Email") },
+            label = { Text(t("Email", "البريد الإلكتروني")) },
             modifier = Modifier.fillMaxWidth(),
-            enabled = !isLoading
+            enabled = !isLoading,
+            singleLine = true,
+            colors = OutlinedTextFieldDefaults.colors(
+                focusedTextColor = colors.onSurface,
+                unfocusedTextColor = colors.onSurface,
+                focusedLabelColor = colors.primary,
+                unfocusedLabelColor = colors.onSurfaceVariant,
+                cursorColor = colors.primary,
+                focusedBorderColor = colors.primary,
+                unfocusedBorderColor = colors.outline,
+                focusedContainerColor = colors.surface,
+                unfocusedContainerColor = colors.surface
+            )
         )
 
         Spacer(modifier = Modifier.height(15.dp))
@@ -68,27 +114,56 @@ fun LoginScreen(
         OutlinedTextField(
             value = password,
             onValueChange = { password = it },
-            label = { Text("Password") },
+            label = { Text(t("Password", "كلمة المرور")) },
             visualTransformation = PasswordVisualTransformation(),
             modifier = Modifier.fillMaxWidth(),
-            enabled = !isLoading
+            enabled = !isLoading,
+            singleLine = true,
+            colors = OutlinedTextFieldDefaults.colors(
+                focusedTextColor = colors.onSurface,
+                unfocusedTextColor = colors.onSurface,
+                focusedLabelColor = colors.primary,
+                unfocusedLabelColor = colors.onSurfaceVariant,
+                cursorColor = colors.primary,
+                focusedBorderColor = colors.primary,
+                unfocusedBorderColor = colors.outline,
+                focusedContainerColor = colors.surface,
+                unfocusedContainerColor = colors.surface
+            )
         )
 
         Spacer(modifier = Modifier.height(12.dp))
 
-        Text(
-            text = message,
-            color = MaterialTheme.colorScheme.error
-        )
+        if (message.isNotEmpty()) {
+            Text(
+                text = message,
+                color = colors.error
+            )
+        }
 
         Spacer(modifier = Modifier.height(15.dp))
 
         Button(
             onClick = {
                 message = when {
-                    email.isBlank() -> "Please enter your email"
-                    !email.contains("@") -> "Please enter a valid email"
-                    password.isBlank() -> "Please enter your password"
+                    email.isBlank() ->
+                        t(
+                            "Please enter your email",
+                            "من فضلك أدخلي البريد الإلكتروني"
+                        )
+
+                    !email.contains("@") ->
+                        t(
+                            "Please enter a valid email",
+                            "من فضلك أدخلي بريدًا إلكترونيًا صحيحًا"
+                        )
+
+                    password.isBlank() ->
+                        t(
+                            "Please enter your password",
+                            "من فضلك أدخلي كلمة المرور"
+                        )
+
                     else -> ""
                 }
 
@@ -107,17 +182,28 @@ fun LoginScreen(
                             if (response.isSuccessful) {
                                 val result = response.body()
 
-                                if (result?.token != null && result.user != null) {
+                                if (result?.token != null &&
+                                    result.user != null
+                                ) {
                                     TokenManager(context).saveToken(result.token)
                                     onLoginSuccess(result.user)
                                 } else {
-                                    message = "Invalid server response"
+                                    message = t(
+                                        "Invalid server response",
+                                        "استجابة غير صحيحة من الخادم"
+                                    )
                                 }
                             } else {
-                                message = "Login failed. Check your email and password."
+                                message = t(
+                                    "Login failed. Check your email and password.",
+                                    "فشل تسجيل الدخول. تأكدي من البريد الإلكتروني وكلمة المرور."
+                                )
                             }
                         } catch (e: Exception) {
-                            message = "Connection error. Please try again."
+                            message = t(
+                                "Connection error. Please try again.",
+                                "حدث خطأ في الاتصال. حاولي مرة أخرى."
+                            )
                         } finally {
                             isLoading = false
                         }
@@ -129,17 +215,17 @@ fun LoginScreen(
                 .height(55.dp),
             enabled = !isLoading,
             colors = ButtonDefaults.buttonColors(
-                containerColor = BabyBlue,
-                contentColor = DarkNavy
+                containerColor = colors.primary,
+                contentColor = colors.onPrimary
             )
         ) {
             if (isLoading) {
                 CircularProgressIndicator(
                     modifier = Modifier.size(24.dp),
-                    color = DarkNavy
+                    color = colors.onPrimary
                 )
             } else {
-                Text("Login")
+                Text(t("Login", "تسجيل الدخول"))
             }
         }
 
@@ -149,7 +235,13 @@ fun LoginScreen(
             onClick = onRegisterClick,
             enabled = !isLoading
         ) {
-            Text("Don't have an account? Register")
+            Text(
+                t(
+                    "Don't have an account? Register",
+                    "ليس لديك حساب؟ إنشاء حساب"
+                ),
+                color = colors.primary
+            )
         }
     }
 }

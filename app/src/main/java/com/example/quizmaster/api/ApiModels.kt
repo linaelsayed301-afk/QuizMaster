@@ -6,7 +6,9 @@ import com.google.gson.annotations.SerializedName
 data class RegisterRequest(
     val name: String,
     val email: String,
-    val password: String
+    val password: String,
+    val gender: String? = null,
+    val role: String = "Student"
 )
 
 data class LoginRequest(
@@ -16,7 +18,8 @@ data class LoginRequest(
 
 data class UpdateProfileRequest(
     val name: String,
-    val email: String
+    val email: String,
+    val language: String? = null
 )
 
 data class AddressRequest(
@@ -37,9 +40,27 @@ data class LoginResponse(
 data class UserData(
     val id: Int,
     val name: String,
-    val email: String
+    val email: String,
+    val gender: String? = null,
+
+    @SerializedName("profile_picture")
+    val profilePicture: String? = null,
+
+    val language: String? = "en",
+
+    val role: String = "Student"
+)
+
+data class ProfilePictureResponse(
+    val message: String,
+    @SerializedName("profile_picture")
+    val profilePicture: String?
 )
 
 data class ErrorResponse(
     val message: String?
+)
+data class ChangePasswordRequest(
+    val currentPassword: String,
+    val newPassword: String
 )
