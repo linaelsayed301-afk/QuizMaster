@@ -6,12 +6,13 @@ import androidx.activity.compose.setContent
 import androidx.compose.runtime.*
 import kotlinx.coroutines.delay
 
-import com.example.quizmaster.api.TokenManager
+import com.example.quizmaster.api.TakenManager
 import com.example.quizmaster.ui.screens.SplashScreen
 import com.example.quizmaster.ui.screens.LoginScreen
 import com.example.quizmaster.ui.screens.RegisterScreen
 import com.example.quizmaster.ui.screens.ProfileScreen
 import com.example.quizmaster.ui.screens.AddressesScreen
+import com.example.quizmaster.ui.screens.GradingResultsScreen
 import com.example.quizmaster.ui.theme.QuizMasterTheme
 
 class MainActivity : ComponentActivity() {
@@ -20,21 +21,18 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
 
         setContent {
-
             var darkTheme by remember { mutableStateOf(false) }
 
             QuizMasterTheme(darkTheme = darkTheme) {
 
                 val tokenManager = remember {
-                    TokenManager(this@MainActivity)
+                    TakenManager(this@MainActivity)
                 }
 
                 var showSplash by remember { mutableStateOf(true) }
+                var currentScreen by remember { mutableStateOf("login") }
 
-                var currentScreen by remember {
-                    mutableStateOf("login")
-                }
-
+                var userId by remember { mutableIntStateOf(0) }
                 var userName by remember { mutableStateOf("") }
                 var userEmail by remember { mutableStateOf("") }
 
@@ -48,9 +46,7 @@ class MainActivity : ComponentActivity() {
                 }
 
                 when {
-                    showSplash -> {
-                        SplashScreen()
-                    }
+                    showSplash -> SplashScreen()
 
                     currentScreen == "login" -> {
                         LoginScreen(
@@ -58,6 +54,7 @@ class MainActivity : ComponentActivity() {
                                 currentScreen = "register"
                             },
                             onLoginSuccess = { user ->
+                                userId = user.id
                                 userName = user.name
                                 userEmail = user.email
                                 currentScreen = "profile"
@@ -70,7 +67,7 @@ class MainActivity : ComponentActivity() {
                             onBackToLogin = {
                                 currentScreen = "login"
                             },
-                            onRegisterSuccess = { name, email ->
+                            onRegisterSuccess = { _, _ ->
                                 currentScreen = "login"
                             }
                         )
@@ -86,6 +83,7 @@ class MainActivity : ComponentActivity() {
                             },
                             onLogout = {
                                 tokenManager.clearToken()
+                                userId = 0
                                 userName = ""
                                 userEmail = ""
                                 currentScreen = "login"
@@ -97,6 +95,9 @@ class MainActivity : ComponentActivity() {
                             onAddressClick = {
                                 previousScreen = currentScreen
                                 currentScreen = "addresses"
+                            },
+                            onGradingResultsClick = {
+                                currentScreen = "gradingResults"
                             }
                         )
                     }
@@ -105,6 +106,18 @@ class MainActivity : ComponentActivity() {
                         AddressesScreen(
                             onBack = {
                                 currentScreen = previousScreen
+                            }
+                        )
+                    }
+
+                    currentScreen == "gradingResults" -> {
+                        GradingResultsScreen(
+                            score = 0.0,
+                            totalScore = 0.0,
+                            canRetake = false,
+                            onRetakeExam = {},
+                            onDashboard = {
+                                currentScreen = "profile"
                             }
                         )
                     }

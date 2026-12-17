@@ -13,7 +13,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.quizmaster.api.ApiClient
 import com.example.quizmaster.api.LoginRequest
-import com.example.quizmaster.api.TokenManager
+import com.example.quizmaster.api.TakenManager
 import com.example.quizmaster.api.UserData
 import com.example.quizmaster.ui.theme.*
 import kotlinx.coroutines.launch
@@ -108,7 +108,7 @@ fun LoginScreen(
                                 val result = response.body()
 
                                 if (result?.token != null && result.user != null) {
-                                    TokenManager(context).saveToken(result.token)
+                                    TakenManager(context).saveToken(result.token)
                                     onLoginSuccess(result.user)
                                 } else {
                                     message = "Invalid server response"

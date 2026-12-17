@@ -15,7 +15,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.quizmaster.api.AddressRequest
 import com.example.quizmaster.api.ApiClient
-import com.example.quizmaster.api.TokenManager
+import com.example.quizmaster.api.TakenManager
 import kotlinx.coroutines.launch
 
 data class SavedAddress(
@@ -36,7 +36,7 @@ fun AddressesScreen(onBack: () -> Unit) {
     var message by remember { mutableStateOf("") }
 
     val context = LocalContext.current
-    val tokenManager = remember { TokenManager(context) }
+    val tokenManager = remember { TakenManager(context) }
     val scope = rememberCoroutineScope()
 
     suspend fun loadAddresses() {
