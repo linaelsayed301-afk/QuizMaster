@@ -2,7 +2,7 @@ package com.example.quizmaster.api
 
 import android.content.Context
 
-class TokenManager(context: Context) {
+class TakenManager(context: Context) {
 
     private val preferences = context.getSharedPreferences(
         "QuizMasterPrefs",

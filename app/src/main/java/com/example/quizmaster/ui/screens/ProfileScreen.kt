@@ -11,7 +11,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.quizmaster.api.ApiClient
-import com.example.quizmaster.api.TokenManager
+import com.example.quizmaster.api.TakenManager
 import com.example.quizmaster.api.UpdateProfileRequest
 import kotlinx.coroutines.launch
 
@@ -23,7 +23,8 @@ fun ProfileScreen(
     onThemeChange: (Boolean) -> Unit,
     onLogout: () -> Unit,
     onSaveProfile: (String, String) -> Unit,
-    onAddressClick: () -> Unit
+    onAddressClick: () -> Unit,
+    onGradingResultsClick: () -> Unit
 ) {
     var name by remember(userName) { mutableStateOf(userName) }
     var email by remember(userEmail) { mutableStateOf(userEmail) }
@@ -32,10 +33,9 @@ fun ProfileScreen(
     var isLoading by remember { mutableStateOf(false) }
 
     val context = LocalContext.current
-    val tokenManager = remember { TokenManager(context) }
+    val tokenManager = remember { TakenManager(context) }
     val scope = rememberCoroutineScope()
 
-    // Get profile data from backend when screen opens
     LaunchedEffect(Unit) {
         val token = tokenManager.getToken()
 
@@ -109,7 +109,6 @@ fun ProfileScreen(
         Spacer(modifier = Modifier.height(25.dp))
 
         if (isEditing) {
-
             OutlinedTextField(
                 value = name,
                 onValueChange = { name = it },
@@ -196,7 +195,6 @@ fun ProfileScreen(
             }
 
         } else {
-
             Text(
                 text = name,
                 fontSize = 23.sp,
@@ -231,6 +229,15 @@ fun ProfileScreen(
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Text("My saved Addresses")
+            }
+
+            Spacer(modifier = Modifier.height(12.dp))
+
+            Button(
+                onClick = onGradingResultsClick,
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Text("Test Grading Results")
             }
 
             Spacer(modifier = Modifier.height(12.dp))
