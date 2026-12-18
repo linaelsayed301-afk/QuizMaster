@@ -21,7 +21,7 @@ import com.example.quizmaster.ui.screens.AddressesScreen
 import com.example.quizmaster.ui.screens.SettingsScreen
 import com.example.quizmaster.ui.screens.StudentDashboard
 import com.example.quizmaster.ui.screens.InstructorDashboard
-import com.example.quizmaster.ui.screens.GradingResultsScreen
+import com.example.quizmaster.ui.screens.MyResultsScreen
 import com.example.quizmaster.ui.analytics.AnalyticsDashboard
 import com.example.quizmaster.ui.theme.QuizMasterTheme
 import com.example.quizmaster.navigation.AppNavigation
@@ -85,6 +85,14 @@ class MainActivity : ComponentActivity() {
                         mutableStateOf("student")
                     }
 
+                    var showFeatureDialog by remember {
+                        mutableStateOf(false)
+                    }
+
+                    var featureTitle by remember {
+                        mutableStateOf("")
+                    }
+
                     BackHandler(enabled = currentScreen != "login") {
                         when (currentScreen) {
                             "register" -> currentScreen = "login"
@@ -92,18 +100,11 @@ class MainActivity : ComponentActivity() {
                             "availableQuizzes" -> currentScreen = "student"
                             "manageQuizzes" -> currentScreen = "instructor"
                             "analytics" -> currentScreen = "instructor"
+                            "myResults" -> currentScreen = "student"
                             "profile" -> currentScreen = previousScreen
                             "addresses", "settings" -> currentScreen = previousScreen
                             else -> currentScreen = "login"
                         }
-                    }
-
-                    var showFeatureDialog by remember {
-                        mutableStateOf(false)
-                    }
-
-                    var featureTitle by remember {
-                        mutableStateOf("")
                     }
 
                     LaunchedEffect(Unit) {
@@ -166,10 +167,7 @@ class MainActivity : ComponentActivity() {
                                     currentScreen = "availableQuizzes"
                                 },
                                 onResultsClick = {
-                                    featureTitle =
-                                        if (language == "ar") "نتائجي"
-                                        else "My Results"
-                                    showFeatureDialog = true
+                                    currentScreen = "myResults"
                                 },
                                 onProfileClick = {
                                     previousScreen = "student"
@@ -181,6 +179,15 @@ class MainActivity : ComponentActivity() {
                                     userEmail = ""
                                     userRole = "Student"
                                     currentScreen = "login"
+                                }
+                            )
+                        }
+
+                        "myResults" -> {
+                            MyResultsScreen(
+                                token = tokenManager.getToken().orEmpty(),
+                                onDashboard = {
+                                    currentScreen = "student"
                                 }
                             )
                         }
@@ -316,7 +323,7 @@ class MainActivity : ComponentActivity() {
                             confirmButton = {
                                 TextButton(
                                     onClick = {
-                                        showFeatureDialog = true
+                                        showFeatureDialog = false
                                     }
                                 ) {
                                     Text(if (language == "ar") "حسناً" else "OK")
