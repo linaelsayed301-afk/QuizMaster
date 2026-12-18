@@ -74,4 +74,20 @@ interface ApiService {
         @Header("Authorization") token: String,
         @Body request: ChangePasswordRequest
     ): Response<JsonElement>
+    // Grading & Results
+
+    @POST("api/attempts/start")
+    suspend fun startAttempt(
+        @Body request: StartAttemptRequest
+    ): Response<StartAttemptResponse>
+
+    @POST("api/attempt-answers/save")
+    suspend fun saveAnswer(
+        @Body request: SaveAnswerRequest
+    ): Response<SaveAnswerResponse>
+
+    @POST("api/results/calculate/{attempt_id}")
+    suspend fun calculateResult(
+        @Path("attempt_id") attemptId: Int
+    ): Response<CalculateResultResponse>
 }

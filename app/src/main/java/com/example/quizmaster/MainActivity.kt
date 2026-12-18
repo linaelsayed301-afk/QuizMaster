@@ -10,7 +10,6 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.unit.LayoutDirection
 import kotlinx.coroutines.delay
-
 import com.example.quizmaster.api.TokenManager
 import com.example.quizmaster.ui.screens.SplashScreen
 import com.example.quizmaster.ui.screens.LoginScreen
@@ -21,7 +20,10 @@ import com.example.quizmaster.ui.screens.SettingsScreen
 import com.example.quizmaster.ui.screens.StudentDashboard
 import com.example.quizmaster.ui.screens.InstructorDashboard
 import com.example.quizmaster.ui.theme.QuizMasterTheme
-
+import com.example.quizmaster.navigation.AppNavigation
+import com.example.quizmaster.ui.quizStudent.StudentQuizFlow
+import androidx.activity.compose.BackHandler
+import com.example.quizmaster.ui.screens.GradingResultsScreen
 val LocalAppLanguage = compositionLocalOf { "en" }
 val LocalChangeAppLanguage = compositionLocalOf<(String) -> Unit> { {} }
 
@@ -87,6 +89,17 @@ class MainActivity : ComponentActivity() {
 
                     var previousScreen by remember {
                         mutableStateOf("student")
+                    }
+                    BackHandler(enabled = currentScreen != "login") {
+                        when (currentScreen) {
+                            "register" -> currentScreen = "login"
+                            "student", "instructor" -> currentScreen = "login"
+                            "availableQuizzes" -> currentScreen = "student"
+                            "manageQuizzes" -> currentScreen = "instructor"
+                            "profile" -> currentScreen = previousScreen
+                            "addresses", "settings" -> currentScreen = previousScreen
+                            else -> currentScreen = "login"
+                        }
                     }
 
                     var showFeatureDialog by remember {
@@ -168,12 +181,7 @@ class MainActivity : ComponentActivity() {
                             StudentDashboard(
                                 userName = userName,
                                 onQuizzesClick = {
-                                    featureTitle =
-                                        if (language == "ar")
-                                            "الاختبارات المتاحة"
-                                        else
-                                            "Available Quizzes"
-                                    showFeatureDialog = true
+                                    currentScreen = "availableQuizzes"
                                 },
                                 onResultsClick = {
                                     featureTitle =
@@ -201,20 +209,10 @@ class MainActivity : ComponentActivity() {
                             InstructorDashboard(
                                 userName = userName,
                                 onCreateQuizClick = {
-                                    featureTitle =
-                                        if (language == "ar")
-                                            "إنشاء اختبار جديد"
-                                        else
-                                            "Create New Quiz"
-                                    showFeatureDialog = true
+                                    currentScreen = "manageQuizzes"
                                 },
                                 onManageQuizzesClick = {
-                                    featureTitle =
-                                        if (language == "ar")
-                                            "إدارة الاختبارات"
-                                        else
-                                            "Manage Quizzes"
-                                    showFeatureDialog = true
+                                    currentScreen = "manageQuizzes"
                                 },
                                 onResultsClick = {
                                     featureTitle =
@@ -234,6 +232,20 @@ class MainActivity : ComponentActivity() {
                                     userEmail = ""
                                     userRole = "Student"
                                     currentScreen = "login"
+                                }
+                            )
+                        }
+                        "availableQuizzes" -> {
+                            StudentQuizFlow(
+                                onBackClick = {
+                                    currentScreen = "student"
+                                }
+                            )
+                        }
+                        "manageQuizzes" -> {
+                            AppNavigation(
+                                onBackClick = {
+                                    currentScreen = "instructor"
                                 }
                             )
                         }
