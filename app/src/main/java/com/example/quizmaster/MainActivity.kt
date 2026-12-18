@@ -3,6 +3,7 @@ package com.example.quizmaster
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
+import androidx.activity.compose.BackHandler
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -10,6 +11,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.unit.LayoutDirection
 import kotlinx.coroutines.delay
+
 import com.example.quizmaster.api.TokenManager
 import com.example.quizmaster.ui.screens.SplashScreen
 import com.example.quizmaster.ui.screens.LoginScreen
@@ -19,11 +21,12 @@ import com.example.quizmaster.ui.screens.AddressesScreen
 import com.example.quizmaster.ui.screens.SettingsScreen
 import com.example.quizmaster.ui.screens.StudentDashboard
 import com.example.quizmaster.ui.screens.InstructorDashboard
+import com.example.quizmaster.ui.screens.GradingResultsScreen
+import com.example.quizmaster.ui.analytics.AnalyticsDashboard
 import com.example.quizmaster.ui.theme.QuizMasterTheme
 import com.example.quizmaster.navigation.AppNavigation
 import com.example.quizmaster.ui.quizStudent.StudentQuizFlow
-import androidx.activity.compose.BackHandler
-import com.example.quizmaster.ui.screens.GradingResultsScreen
+
 val LocalAppLanguage = compositionLocalOf { "en" }
 val LocalChangeAppLanguage = compositionLocalOf<(String) -> Unit> { {} }
 
@@ -33,15 +36,12 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
 
         setContent {
-
             val appPreferences = remember {
                 getSharedPreferences("app_settings", MODE_PRIVATE)
             }
 
             var darkTheme by remember {
-                mutableStateOf(
-                    appPreferences.getBoolean("dark_theme", false)
-                )
+                mutableStateOf(appPreferences.getBoolean("dark_theme", false))
             }
 
             var language by remember {
@@ -68,20 +68,14 @@ class MainActivity : ComponentActivity() {
                 LocalAppLanguage provides language,
                 LocalChangeAppLanguage provides changeLanguage
             ) {
-
                 QuizMasterTheme(darkTheme = darkTheme) {
 
                     val tokenManager = remember {
                         TokenManager(this@MainActivity)
                     }
 
-                    var showSplash by remember {
-                        mutableStateOf(true)
-                    }
-
-                    var currentScreen by remember {
-                        mutableStateOf("login")
-                    }
+                    var showSplash by remember { mutableStateOf(true) }
+                    var currentScreen by remember { mutableStateOf("login") }
 
                     var userName by remember { mutableStateOf("") }
                     var userEmail by remember { mutableStateOf("") }
@@ -90,12 +84,14 @@ class MainActivity : ComponentActivity() {
                     var previousScreen by remember {
                         mutableStateOf("student")
                     }
+
                     BackHandler(enabled = currentScreen != "login") {
                         when (currentScreen) {
                             "register" -> currentScreen = "login"
                             "student", "instructor" -> currentScreen = "login"
                             "availableQuizzes" -> currentScreen = "student"
                             "manageQuizzes" -> currentScreen = "instructor"
+                            "analytics" -> currentScreen = "instructor"
                             "profile" -> currentScreen = previousScreen
                             "addresses", "settings" -> currentScreen = previousScreen
                             else -> currentScreen = "login"
@@ -126,34 +122,20 @@ class MainActivity : ComponentActivity() {
                                         currentScreen = "register"
                                     },
                                     onLoginSuccess = { user ->
-
                                         userName = user.name
                                         userEmail = user.email
 
                                         user.language?.let { savedLanguage ->
-                                            if (
-                                                savedLanguage == "ar" ||
-                                                savedLanguage == "en"
-                                            ) {
+                                            if (savedLanguage == "ar" || savedLanguage == "en") {
                                                 changeLanguage(savedLanguage)
                                             }
                                         }
 
                                         userRole =
                                             if (
-                                                user.role.equals(
-                                                    "Instructor",
-                                                    ignoreCase = true
-                                                ) ||
-                                                user.role.equals(
-                                                    "Teacher",
-                                                    ignoreCase = true
-                                                )
-                                            ) {
-                                                "Instructor"
-                                            } else {
-                                                "Student"
-                                            }
+                                                user.role.equals("Instructor", true) ||
+                                                user.role.equals("Teacher", true)
+                                            ) "Instructor" else "Student"
 
                                         currentScreen =
                                             if (userRole == "Instructor") {
@@ -185,10 +167,8 @@ class MainActivity : ComponentActivity() {
                                 },
                                 onResultsClick = {
                                     featureTitle =
-                                        if (language == "ar")
-                                            "نتائجي"
-                                        else
-                                            "My Results"
+                                        if (language == "ar") "نتائجي"
+                                        else "My Results"
                                     showFeatureDialog = true
                                 },
                                 onProfileClick = {
@@ -216,11 +196,12 @@ class MainActivity : ComponentActivity() {
                                 },
                                 onResultsClick = {
                                     featureTitle =
-                                        if (language == "ar")
-                                            "نتائج الطلاب"
-                                        else
-                                            "Student Results"
+                                        if (language == "ar") "نتائج الطلاب"
+                                        else "Student Results"
                                     showFeatureDialog = true
+                                },
+                                onAnalyticsClick = {
+                                    currentScreen = "analytics"
                                 },
                                 onProfileClick = {
                                     previousScreen = "instructor"
@@ -235,6 +216,11 @@ class MainActivity : ComponentActivity() {
                                 }
                             )
                         }
+
+                        "analytics" -> {
+                            AnalyticsDashboard()
+                        }
+
                         "availableQuizzes" -> {
                             StudentQuizFlow(
                                 onBackClick = {
@@ -242,6 +228,7 @@ class MainActivity : ComponentActivity() {
                                 }
                             )
                         }
+
                         "manageQuizzes" -> {
                             AppNavigation(
                                 onBackClick = {
@@ -254,7 +241,6 @@ class MainActivity : ComponentActivity() {
                             ProfileScreen(
                                 userName = userName,
                                 userEmail = userEmail,
-
                                 onBack = {
                                     currentScreen = previousScreen
                                 },
@@ -289,7 +275,6 @@ class MainActivity : ComponentActivity() {
                                 darkTheme = darkTheme,
                                 onThemeChange = { enabled ->
                                     darkTheme = enabled
-
                                     appPreferences.edit()
                                         .putBoolean("dark_theme", enabled)
                                         .apply()
@@ -331,13 +316,10 @@ class MainActivity : ComponentActivity() {
                             confirmButton = {
                                 TextButton(
                                     onClick = {
-                                        showFeatureDialog = false
+                                        showFeatureDialog = true
                                     }
                                 ) {
-                                    Text(
-                                        if (language == "ar") "حسناً"
-                                        else "OK"
-                                    )
+                                    Text(if (language == "ar") "حسناً" else "OK")
                                 }
                             }
                         )

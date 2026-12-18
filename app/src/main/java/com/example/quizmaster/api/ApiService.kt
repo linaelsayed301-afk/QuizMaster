@@ -90,4 +90,25 @@ interface ApiService {
     suspend fun calculateResult(
         @Path("attempt_id") attemptId: Int
     ): Response<CalculateResultResponse>
+
+    // Member 5 - Analytics
+
+    @GET("analytics/summary")
+    suspend fun getAnalyticsSummary(): Response<JsonElement>
+
+    @GET("analytics/students")
+    suspend fun getAnalyticsStudents(): Response<JsonElement>
+
+    @GET("analytics/quizzes")
+    suspend fun getAnalyticsQuizzes(): Response<JsonElement>
+
+    @GET("analytics/questions")
+    suspend fun getAnalyticsQuestions(): Response<JsonElement>
+
+    // Student My Results
+
+    @GET("api/results/me")
+    suspend fun getMyResults(
+        @Header("Authorization") token: String
+    ): Response<JsonElement>
 }

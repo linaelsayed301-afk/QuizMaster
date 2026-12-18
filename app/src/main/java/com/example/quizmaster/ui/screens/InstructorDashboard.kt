@@ -14,6 +14,7 @@ fun InstructorDashboard(
     onCreateQuizClick: () -> Unit,
     onManageQuizzesClick: () -> Unit,
     onResultsClick: () -> Unit,
+    onAnalyticsClick: () -> Unit,
     onProfileClick: () -> Unit,
     onLogout: () -> Unit
 ) {
@@ -24,8 +25,6 @@ fun InstructorDashboard(
             .fillMaxSize()
             .padding(20.dp)
     ) {
-
-        // Small profile icon at the top
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.End
@@ -37,7 +36,6 @@ fun InstructorDashboard(
 
         Spacer(modifier = Modifier.height(45.dp))
 
-        // Instructor actions
         Column(
             modifier = Modifier
                 .fillMaxWidth()
@@ -45,7 +43,6 @@ fun InstructorDashboard(
                 .align(Alignment.End),
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
-
             ActionStrip(
                 icon = "➕",
                 title = if (isArabic) "حط امتحان جديد" else "Create a Quiz",
@@ -62,6 +59,12 @@ fun InstructorDashboard(
                 icon = "📊",
                 title = if (isArabic) "درجات الطلاب" else "Student Results",
                 onClick = onResultsClick
+            )
+
+            ActionStrip(
+                icon = "📈",
+                title = if (isArabic) "التحليلات" else "Analytics",
+                onClick = onAnalyticsClick
             )
         }
 
