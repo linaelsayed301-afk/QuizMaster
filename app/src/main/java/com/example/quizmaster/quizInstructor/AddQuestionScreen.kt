@@ -5,10 +5,11 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.Alignment
 import com.example.quizmaster.model.Question
+import androidx.compose.foundation.background
 
 @Composable
 fun AddQuestionScreen(
@@ -16,6 +17,20 @@ fun AddQuestionScreen(
     onSaveQuestion: (String, List<String>, Int) -> Unit,
     question: Question? = null
 ) {
+    val colors = MaterialTheme.colorScheme
+
+    val fieldColors = OutlinedTextFieldDefaults.colors(
+        focusedTextColor = colors.onSurface,
+        unfocusedTextColor = colors.onSurface,
+        focusedLabelColor = colors.primary,
+        unfocusedLabelColor = colors.onSurfaceVariant,
+        focusedBorderColor = colors.primary,
+        unfocusedBorderColor = colors.outline,
+        cursorColor = colors.primary,
+        focusedContainerColor = colors.surface,
+        unfocusedContainerColor = colors.surface
+    )
+
     var questionText by remember(question) {
         mutableStateOf(question?.questionText ?: "")
     }
@@ -43,16 +58,21 @@ fun AddQuestionScreen(
     Column(
         modifier = Modifier
             .fillMaxSize()
+            .background(MaterialTheme.colorScheme.background)
             .verticalScroll(rememberScrollState())
             .padding(16.dp)
     ) {
         TextButton(onClick = onBackClick) {
-            Text("Back")
+            Text(
+                text = "Back",
+                color = colors.primary
+            )
         }
 
         Text(
             text = if (question == null) "Add New Question" else "Edit Question",
-            style = MaterialTheme.typography.headlineMedium
+            style = MaterialTheme.typography.headlineMedium,
+            color = colors.onBackground
         )
 
         Spacer(modifier = Modifier.height(20.dp))
@@ -70,6 +90,7 @@ fun AddQuestionScreen(
                     Text("Question cannot be empty")
                 }
             },
+            colors = fieldColors,
             modifier = Modifier.fillMaxWidth()
         )
 
@@ -77,7 +98,8 @@ fun AddQuestionScreen(
 
         Text(
             text = "Options",
-            style = MaterialTheme.typography.titleLarge
+            style = MaterialTheme.typography.titleLarge,
+            color = colors.onBackground
         )
 
         options.forEachIndexed { index, option ->
@@ -87,7 +109,11 @@ fun AddQuestionScreen(
             ) {
                 RadioButton(
                     selected = correctAnswer == index,
-                    onClick = { correctAnswer = index }
+                    onClick = { correctAnswer = index },
+                    colors = RadioButtonDefaults.colors(
+                        selectedColor = colors.primary,
+                        unselectedColor = colors.onSurfaceVariant
+                    )
                 )
 
                 OutlinedTextField(
@@ -103,6 +129,7 @@ fun AddQuestionScreen(
                             Text("This option cannot be empty")
                         }
                     },
+                    colors = fieldColors,
                     modifier = Modifier.weight(1f)
                 )
             }

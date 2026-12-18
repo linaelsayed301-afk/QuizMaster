@@ -55,11 +55,6 @@ fun InstructorDashboard(
                 onClick = onManageQuizzesClick
             )
 
-            ActionStrip(
-                icon = "📊",
-                title = if (isArabic) "درجات الطلاب" else "Student Results",
-                onClick = onResultsClick
-            )
 
             ActionStrip(
                 icon = "📈",

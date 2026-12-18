@@ -17,6 +17,7 @@ import com.example.quizmaster.api.TokenManager
 import com.example.quizmaster.api.UpdateProfileRequest
 import com.example.quizmaster.api.ChangePasswordRequest
 import kotlinx.coroutines.launch
+import androidx.activity.compose.BackHandler
 
 @Composable
 fun SettingsScreen(
@@ -55,6 +56,15 @@ fun SettingsScreen(
 
     var showEditProfile by remember { mutableStateOf(false) }
     var showChangePassword by remember { mutableStateOf(false) }
+
+    BackHandler(
+        enabled = showEditProfile || showChangePassword
+    ) {
+        showEditProfile = false
+        showChangePassword = false
+        message = ""
+    }
+
 
     Column(
         modifier = Modifier

@@ -26,7 +26,14 @@ import com.example.quizmaster.ui.analytics.AnalyticsDashboard
 import com.example.quizmaster.ui.theme.QuizMasterTheme
 import com.example.quizmaster.navigation.AppNavigation
 import com.example.quizmaster.ui.quizStudent.StudentQuizFlow
-
+import androidx.compose.runtime.mutableStateOf
+import com.example.quizmaster.api.ApiClient
+import kotlinx.coroutines.launch
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.height
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
 val LocalAppLanguage = compositionLocalOf { "en" }
 val LocalChangeAppLanguage = compositionLocalOf<(String) -> Unit> { {} }
 
@@ -79,7 +86,16 @@ class MainActivity : ComponentActivity() {
 
                     var userName by remember { mutableStateOf("") }
                     var userEmail by remember { mutableStateOf("") }
+                    var userId by remember { mutableStateOf(0) }
                     var userRole by remember { mutableStateOf("Student") }
+                    var unreadCount by remember { mutableIntStateOf(0) }
+                    var showNotificationsDialog by remember { mutableStateOf(false) }
+
+                    val notifications = remember {
+                        mutableStateListOf<Triple<Int, String, Boolean>>()
+                    }
+
+                    val scope = rememberCoroutineScope()
 
                     var previousScreen by remember {
                         mutableStateOf("student")
@@ -101,8 +117,17 @@ class MainActivity : ComponentActivity() {
                             "manageQuizzes" -> currentScreen = "instructor"
                             "analytics" -> currentScreen = "instructor"
                             "myResults" -> currentScreen = "student"
-                            "profile" -> currentScreen = previousScreen
-                            "addresses", "settings" -> currentScreen = previousScreen
+                            "profile" -> {
+                                currentScreen = previousScreen
+                            }
+
+                            "addresses" -> {
+                                currentScreen = "profile"
+                            }
+
+                            "settings" -> {
+                                currentScreen = "profile"
+                            }
                             else -> currentScreen = "login"
                         }
                     }
@@ -110,6 +135,45 @@ class MainActivity : ComponentActivity() {
                     LaunchedEffect(Unit) {
                         delay(1000)
                         showSplash = false
+                    }
+                    LaunchedEffect(currentScreen, userId) {
+                        if (currentScreen == "student" && userId > 0) {
+                            try {
+                                val response = ApiClient.apiService.getNotifications(userId)
+
+                                if (response.isSuccessful) {
+                                    val body = response.body()?.asJsonObject
+
+                                    unreadCount = body
+                                        ?.get("unread_count")
+                                        ?.asInt ?: 0
+
+                                    notifications.clear()
+
+                                    val items = body
+                                        ?.getAsJsonArray("notifications")
+
+                                    items?.forEach { element ->
+                                        val item = element.asJsonObject
+
+                                        val id = item.get("notification_id").asInt
+                                        val title = item.get("title").asString
+                                        val readValue = item.get("is_read")?.toString()
+
+                                        val isRead =
+                                            readValue == "true" ||
+                                                    readValue == "1" ||
+                                                    readValue == "\"1\""
+
+                                        notifications.add(
+                                            Triple(id, title, isRead)
+                                        )
+                                    }
+                                }
+                            } catch (e: Exception) {
+                                e.printStackTrace()
+                            }
+                        }
                     }
 
                     when (currentScreen) {
@@ -125,6 +189,7 @@ class MainActivity : ComponentActivity() {
                                     onLoginSuccess = { user ->
                                         userName = user.name
                                         userEmail = user.email
+                                        userId= user.id
 
                                         user.language?.let { savedLanguage ->
                                             if (savedLanguage == "ar" || savedLanguage == "en") {
@@ -163,6 +228,10 @@ class MainActivity : ComponentActivity() {
                         "student" -> {
                             StudentDashboard(
                                 userName = userName,
+                                unreadCount = unreadCount,
+                                onNotificationsClick = {
+                                    showNotificationsDialog = true
+                                },
                                 onQuizzesClick = {
                                     currentScreen = "availableQuizzes"
                                 },
@@ -177,6 +246,9 @@ class MainActivity : ComponentActivity() {
                                     tokenManager.clearToken()
                                     userName = ""
                                     userEmail = ""
+                                    userId = 0
+                                    unreadCount = 0
+                                    notifications.clear()
                                     userRole = "Student"
                                     currentScreen = "login"
                                 }
@@ -230,6 +302,7 @@ class MainActivity : ComponentActivity() {
 
                         "availableQuizzes" -> {
                             StudentQuizFlow(
+                                userId = userId,
                                 onBackClick = {
                                     currentScreen = "student"
                                 }
@@ -288,7 +361,7 @@ class MainActivity : ComponentActivity() {
                                 },
                                 language = language,
                                 onLanguageChange = { newLanguage ->
-                                    changeLanguage(newLanguage)
+                                     changeLanguage(newLanguage)
                                 },
                                 onBack = {
                                     currentScreen = previousScreen
@@ -301,6 +374,80 @@ class MainActivity : ComponentActivity() {
                                 }
                             )
                         }
+                    }
+                    if (showNotificationsDialog) {
+                        AlertDialog(
+                            onDismissRequest = {
+                                showNotificationsDialog = false
+                            },
+                            title = {
+                                Text(
+                                    if (language == "ar") "الإشعارات"
+                                    else "Notifications"
+                                )
+                            },
+                            text = {
+                                Column {
+                                    if (notifications.isEmpty()) {
+                                        Text(
+                                            if (language == "ar")
+                                                "لا توجد إشعارات حالياً"
+                                            else
+                                                "No notifications yet"
+                                        )
+                                    } else {
+                                        notifications.forEach { notification ->
+                                            TextButton(
+                                                onClick = {
+                                                    scope.launch {
+                                                        try {
+                                                            val response =
+                                                                ApiClient.apiService.markNotificationRead(
+                                                                    notification.first
+                                                                )
+
+                                                            if (response.isSuccessful) {
+                                                                if (!notification.third) {
+                                                                    unreadCount =
+                                                                        (unreadCount - 1).coerceAtLeast(0)
+                                                                }
+
+                                                                val index = notifications.indexOf(notification)
+
+                                                                if (index >= 0) {
+                                                                    notifications[index] =
+                                                                        Triple(
+                                                                            notification.first,
+                                                                            notification.second,
+                                                                            true
+                                                                        )
+                                                                }
+                                                            }
+                                                        } catch (e: Exception) {
+                                                            e.printStackTrace()
+                                                        }
+                                                    }
+                                                }
+                                            ) {
+                                                Text(
+                                                    text = (if (!notification.third) "🔴 " else "") +
+                                                            notification.second
+                                                )
+                                            }
+                                        }
+                                    }
+                                }
+                            },
+                            confirmButton = {
+                                TextButton(
+                                    onClick = {
+                                        showNotificationsDialog = false
+                                    }
+                                ) {
+                                    Text(if (language == "ar") "إغلاق" else "Close")
+                                }
+                            }
+                        )
                     }
 
                     if (showFeatureDialog) {

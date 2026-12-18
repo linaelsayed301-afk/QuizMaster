@@ -76,20 +76,15 @@ interface ApiService {
     ): Response<JsonElement>
     // Grading & Results
 
-    @POST("api/attempts/start")
-    suspend fun startAttempt(
-        @Body request: StartAttemptRequest
-    ): Response<StartAttemptResponse>
 
-    @POST("api/attempt-answers/save")
-    suspend fun saveAnswer(
-        @Body request: SaveAnswerRequest
-    ): Response<SaveAnswerResponse>
 
-    @POST("api/results/calculate/{attempt_id}")
-    suspend fun calculateResult(
-        @Path("attempt_id") attemptId: Int
-    ): Response<CalculateResultResponse>
+
+    // Submit Quiz Attempt
+    @POST("api/quizzes/{quizId}/attempts")
+    suspend fun submitAttempt(
+        @Path("quizId") quizId: Int,
+        @Body request: SubmitAttemptRequest
+    ): Response<SubmitAttemptResponse>
 
     // Member 5 - Analytics
 
@@ -110,5 +105,17 @@ interface ApiService {
     @GET("api/results/me")
     suspend fun getMyResults(
         @Header("Authorization") token: String
+    ): Response<JsonElement>
+
+    // Student Notifications
+
+    @GET("api/users/{userId}/notifications")
+    suspend fun getNotifications(
+        @Path("userId") userId: Int
+    ): Response<JsonElement>
+
+    @PUT("api/notifications/{id}/read")
+    suspend fun markNotificationRead(
+        @Path("id") notificationId: Int
     ): Response<JsonElement>
 }

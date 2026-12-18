@@ -90,3 +90,20 @@ data class CalculateResultResponse(
     val score: Double,
     val total_score: Double
 )
+data class SubmitAttemptRequest(
+    val user_id: Int,
+    val answers: List<AttemptAnswer>
+)
+
+data class AttemptAnswer(
+    val question_id: Int,
+    val option_id: Int?
+)
+
+data class SubmitAttemptResponse(
+    val message: String,
+    val attempt_id: Int,
+    val score: Double,
+    val total_score: Double,
+    val percentage: Double
+)

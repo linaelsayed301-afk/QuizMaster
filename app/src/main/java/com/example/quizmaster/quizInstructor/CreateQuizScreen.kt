@@ -1,4 +1,3 @@
-
 package com.example.quizmaster.quizInstructor
 
 import androidx.compose.foundation.layout.*
@@ -7,6 +6,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.example.quizmaster.model.Quiz
+import androidx.compose.foundation.background
 
 @Composable
 fun CreateQuizScreen(
@@ -14,6 +14,20 @@ fun CreateQuizScreen(
     onSaveQuiz: (String, String, Int, Int) -> Unit,
     quiz: Quiz? = null
 ) {
+    val colors = MaterialTheme.colorScheme
+
+    val fieldColors = OutlinedTextFieldDefaults.colors(
+        focusedTextColor = colors.onSurface,
+        unfocusedTextColor = colors.onSurface,
+        focusedLabelColor = colors.primary,
+        unfocusedLabelColor = colors.onSurfaceVariant,
+        focusedBorderColor = colors.primary,
+        unfocusedBorderColor = colors.outline,
+        cursorColor = colors.primary,
+        focusedContainerColor = colors.surface,
+        unfocusedContainerColor = colors.surface
+    )
+
     var title by remember(quiz) {
         mutableStateOf(quiz?.title ?: "")
     }
@@ -37,16 +51,17 @@ fun CreateQuizScreen(
     Column(
         modifier = Modifier
             .fillMaxSize()
+            .background(MaterialTheme.colorScheme.background)
             .padding(16.dp)
     ) {
-
         TextButton(onClick = onBackClick) {
-            Text("← Back")
+            Text("← Back", color = colors.primary)
         }
 
         Text(
             text = if (quiz == null) "Create Quiz" else "Edit Quiz",
-            style = MaterialTheme.typography.headlineMedium
+            style = MaterialTheme.typography.headlineMedium,
+            color = colors.onBackground
         )
 
         Spacer(modifier = Modifier.height(16.dp))
@@ -62,6 +77,7 @@ fun CreateQuizScreen(
             supportingText = {
                 if (titleError) Text("Title cannot be empty")
             },
+            colors = fieldColors,
             modifier = Modifier.fillMaxWidth()
         )
 
@@ -69,6 +85,7 @@ fun CreateQuizScreen(
             value = description,
             onValueChange = { description = it },
             label = { Text("Description") },
+            colors = fieldColors,
             modifier = Modifier.fillMaxWidth()
         )
 
@@ -83,6 +100,7 @@ fun CreateQuizScreen(
             supportingText = {
                 if (durationError) Text("Enter a valid duration greater than 0")
             },
+            colors = fieldColors,
             modifier = Modifier.fillMaxWidth()
         )
 
@@ -97,6 +115,7 @@ fun CreateQuizScreen(
             supportingText = {
                 if (questionsError) Text("Enter at least 1 question")
             },
+            colors = fieldColors,
             modifier = Modifier.fillMaxWidth()
         )
 
@@ -104,7 +123,6 @@ fun CreateQuizScreen(
 
         Button(
             onClick = {
-
                 val validDuration = duration.toIntOrNull()
                 val validQuestions = totalQuestions.toIntOrNull()
 

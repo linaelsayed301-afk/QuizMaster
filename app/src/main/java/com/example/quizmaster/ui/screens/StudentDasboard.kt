@@ -6,6 +6,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.compose.ui.graphics.Color
 import com.example.quizmaster.LocalAppLanguage
 
 @Composable
@@ -14,7 +16,9 @@ fun StudentDashboard(
     onQuizzesClick: () -> Unit,
     onResultsClick: () -> Unit,
     onProfileClick: () -> Unit,
-    onLogout: () -> Unit
+    onLogout: () -> Unit,
+    unreadCount: Int = 0,
+    onNotificationsClick: () -> Unit = {}
 ) {
     val isArabic = LocalAppLanguage.current == "ar"
 
@@ -23,20 +27,43 @@ fun StudentDashboard(
             .fillMaxSize()
             .padding(20.dp)
     ) {
-
-        // Small profile icon at the top
         Row(
             modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.End
+            horizontalArrangement = Arrangement.End,
+            verticalAlignment = Alignment.CenterVertically
         ) {
+            // Notifications bell
+            Box {
+                TextButton(onClick = onNotificationsClick) {
+                    Text("🔔", fontSize = 24.sp)
+                }
+
+                if (unreadCount > 0) {
+                    Surface(
+                        modifier = Modifier
+                            .align(Alignment.TopEnd)
+                            .size(20.dp),
+                        shape = androidx.compose.foundation.shape.CircleShape,
+                        color = Color.Red
+                    ) {
+                        Box(contentAlignment = Alignment.Center) {
+                            Text(
+                                text = if (unreadCount > 99) "99+" else unreadCount.toString(),
+                                color = Color.White,
+                                fontSize = 10.sp
+                            )
+                        }
+                    }
+                }
+            }
+
             TextButton(onClick = onProfileClick) {
-                Text("👤")
+                Text("👤", fontSize = 24.sp)
             }
         }
 
         Spacer(modifier = Modifier.height(45.dp))
 
-        // Actions on one side, leaving the rest of the screen empty
         Column(
             modifier = Modifier
                 .fillMaxWidth()
@@ -44,7 +71,6 @@ fun StudentDashboard(
                 .align(Alignment.End),
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
-
             ActionStrip(
                 icon = "📝",
                 title = if (isArabic) "امتحن الآن" else "Take a Quiz",
